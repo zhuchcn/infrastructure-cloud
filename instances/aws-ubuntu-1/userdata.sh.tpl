@@ -77,6 +77,13 @@ install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
 chmod a+r /etc/apt/keyrings/docker.gpg
 
+# Ensure fuse allows allow_other (needed for s3fs)
+if grep -q '^#\s*user_allow_other' /etc/fuse.conf; then
+    sed -i 's/^#\s*user_allow_other/user_allow_other/' /etc/fuse.conf
+elif ! grep -q '^user_allow_other' /etc/fuse.conf; then
+    echo 'user_allow_other' >> /etc/fuse.conf
+fi
+
 # Add Docker repository
 echo \
   "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
@@ -135,8 +142,8 @@ if [ -n "${s3_bucket_name}" ] && [ "${s3_bucket_name}" != "" ]; then
     mkdir -p "$mount_point"
     chown "$USERNAME:$USERNAME" "$mount_point"
 
-    # Create a mount script
-    cat > /home/ubuntu/mount-s3.sh <<'EOF'
+    # Create a mount script stored under /usr/local/bin so it survives accidental deletions
+    cat > /usr/local/bin/mount-s3.sh <<'EOF'
 #!/bin/bash
 # Script to mount S3 bucket using s3fs
 # The IAM role attached to the instance provides credentials
@@ -160,21 +167,24 @@ else
 fi
 EOF
 
-    chmod +x /home/$USERNAME/mount-s3.sh
-    chown $USERNAME:$USERNAME /home/$USERNAME/mount-s3.sh
+    chmod 755 /usr/local/bin/mount-s3.sh
+    chown root:root /usr/local/bin/mount-s3.sh
 
     # Create systemd service for auto-mounting S3 on boot
     cat > /etc/systemd/system/s3-mount.service <<EOF
 [Unit]
 Description=Mount S3 bucket using s3fs
-After=network-online.target
+After=network-online.target cloud-init.service cloud-final.service
 Wants=network-online.target
+Requires=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/home/$USERNAME/mount-s3.sh
+ExecStart=/usr/local/bin/mount-s3.sh
 RemainAfterExit=yes
 User=root
+Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
