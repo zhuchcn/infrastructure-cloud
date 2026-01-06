@@ -73,15 +73,15 @@ resource "aws_iam_policy" "s3_instance_policy" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid = "AllowListBucket"
-        Effect = "Allow"
-        Action = ["s3:ListBucket"]
+        Sid      = "AllowListBucket"
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
         Resource = [format("arn:aws:s3:::%s", var.s3_bucket_name)]
       },
       {
-        Sid = "AllowObjectActions"
-        Effect = "Allow"
-        Action = ["s3:GetObject","s3:PutObject","s3:DeleteObject"]
+        Sid      = "AllowObjectActions"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
         Resource = [format("arn:aws:s3:::%s/*", var.s3_bucket_name)]
       }
     ]

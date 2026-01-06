@@ -4,7 +4,7 @@ variable "region" {
 }
 
 variable "ami" {
-  type = string
+  type        = string
   description = "AMI ID for Windows Server (choose a recent Windows Server AMI)"
 }
 
@@ -20,13 +20,13 @@ variable "key_name" {
 }
 
 variable "subnet_id" {
-  type = string
+  type        = string
   description = "Subnet ID to launch instance into (optional)"
-  default = ""
+  default     = ""
 }
 
 variable "vpc_security_group_ids" {
-  type = list(string)
+  type    = list(string)
   default = []
 }
 
